@@ -187,10 +187,13 @@ describe('dismissal', () => {
 });
 
 describe('keyboard inside the menu', () => {
-  const openAndFocus = async () => {
+  const openForKeyboard = async () => {
     const menu = await mount();
     menu.show();
     await menu.updateComplete;
+    // jsdom 31 hides [popover] through its default stylesheet but lacks
+    // showPopover(). Real browsers exercise the native path in dropdown.test.js.
+    menu.surface.removeAttribute('popover');
     return menu;
   };
 
@@ -198,28 +201,28 @@ describe('keyboard inside the menu', () => {
     menu.surface.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
 
   it('moves down the list', async () => {
-    const menu = await openAndFocus();
+    const menu = await openForKeyboard();
     menu.options[0].focus();
     press(menu, 'ArrowDown');
     expect(menu.shadowRoot.activeElement.dataset.value).toBe('low');
   });
 
   it('wraps around at the end', async () => {
-    const menu = await openAndFocus();
+    const menu = await openForKeyboard();
     menu.options[2].focus();
     press(menu, 'ArrowDown');
     expect(menu.shadowRoot.activeElement.dataset.value).toBe('auto');
   });
 
   it('moves up, and wraps at the start', async () => {
-    const menu = await openAndFocus();
+    const menu = await openForKeyboard();
     menu.options[0].focus();
     press(menu, 'ArrowUp');
     expect(menu.shadowRoot.activeElement.dataset.value).toBe('high');
   });
 
   it('jumps to the first and last with Home and End', async () => {
-    const menu = await openAndFocus();
+    const menu = await openForKeyboard();
     menu.options[1].focus();
     press(menu, 'End');
     expect(menu.shadowRoot.activeElement.dataset.value).toBe('high');
@@ -228,7 +231,7 @@ describe('keyboard inside the menu', () => {
   });
 
   it('closes on Tab rather than leaving focus in a menu nobody can see', async () => {
-    const menu = await openAndFocus();
+    const menu = await openForKeyboard();
     press(menu, 'Tab');
     expect(menu.open).toBe(false);
   });
